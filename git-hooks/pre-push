@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Blocks a push whose oldest commit not on the default branch belongs to an
+# already-merged PR. That is a branch still carrying a squash-merged parent's
+# commits, or new commits on a merged PR's branch that the squash will never
+# include. One GitHub API call per pushed ref; any API failure lets the push
+# through (offline, commit not on GitHub yet).
+zero=0000000000000000000000000000000000000000
+base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD) || exit 0
+while read -r _ local _ _; do
+  [ "$local" = "$zero" ] && continue
+  oldest=$(git rev-list --reverse --no-merges "$local" "^$base" | head -1)
+  [ -n "$oldest" ] || continue
+  pr=$(gh api "repos/{owner}/{repo}/commits/$oldest/pulls" \
+    -q '[.[]|select(.merged_at!=null)|.number][0] // empty' 2>/dev/null) || continue
+  [ -n "$pr" ] || continue
+  echo "pre-push: ${oldest:0:8} belongs to merged PR #$pr, so this branch still carries its commits." >&2
+  echo "Restack: ~/code/claude-scripts/restack-after-squash.sh $pr   (bypass: git push --no-verify)" >&2
+  exit 1
+done
+exit 0

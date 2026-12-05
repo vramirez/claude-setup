@@ -20,6 +20,8 @@ Version-controlled configuration for Claude Code. This repo is the single source
 | `memories/architecture-decisions.md` | `~/memories/architecture-decisions.md` | Architecture Decision Records |
 | `memories/workflow-templates.md` | `~/memories/workflow-templates.md` | Declarative prompt templates (bug fix, feature, refactor, pipeline) |
 | `scripts/pre-commit-quality-gate.sh` | `~/code/claude-scripts/pre-commit-quality-gate.sh` | Generic pre-commit hook for any project |
+| `scripts/restack-after-squash.sh` | `~/code/claude-scripts/restack-after-squash.sh` | Replays PRs stacked on a squash-merged PR onto the base branch |
+| `git-hooks/pre-push` | used in place via `core.hooksPath` | Blocks a push that still carries a merged PR's commits |
 | `skills/aws-infrastructure/` | `~/.claude/skills/aws-infrastructure` | AWS resources, CDK, SageMaker training, S3 |
 | `skills/aws-ml-deployment/` | `~/.claude/skills/aws-ml-deployment` | SageMaker endpoints and Bedrock |
 | `skills/backlog-manager/` | `~/.claude/skills/backlog-manager` | Tasks and epics with the backlog CLI |
@@ -63,6 +65,7 @@ ln -sf ~/projects/claude-setup/agents/technical-plan-reviewer.md ~/.claude/agent
 ln -sf ~/projects/claude-setup/memories/architecture-decisions.md ~/memories/architecture-decisions.md
 ln -sf ~/projects/claude-setup/memories/workflow-templates.md ~/memories/workflow-templates.md
 ln -sf ~/projects/claude-setup/scripts/pre-commit-quality-gate.sh ~/code/claude-scripts/pre-commit-quality-gate.sh
+ln -sf ~/projects/claude-setup/scripts/restack-after-squash.sh ~/code/claude-scripts/restack-after-squash.sh
 ln -sfn ~/projects/claude-setup/skills/aws-infrastructure ~/.claude/skills/aws-infrastructure
 ln -sfn ~/projects/claude-setup/skills/aws-ml-deployment ~/.claude/skills/aws-ml-deployment
 ln -sfn ~/projects/claude-setup/skills/backlog-manager ~/.claude/skills/backlog-manager
@@ -112,6 +115,32 @@ ln -sf ~/code/claude-scripts/pre-commit-quality-gate.sh /path/to/project/.git/ho
 ```
 
 It runs 4 checks on every commit: diff size warning, scope review, Python dead code (ruff), and commented-out code detection.
+
+## Stacked PRs and squash merges
+
+A PR built on another PR's branch keeps the parent's original commits after the
+parent is squash-merged: the squash is a new commit, so the old ones never reach
+the base branch, and merging the base in cannot remove them. The PR page then
+lists the parent's work next to its own.
+
+Right after squash-merging a parent, restack its open children:
+
+```bash
+~/code/claude-scripts/restack-after-squash.sh <merged-pr> --dry-run   # preview
+~/code/claude-scripts/restack-after-squash.sh <merged-pr>
+```
+
+Each child's own commits are replayed onto the base branch. The new head must
+have the same tree as merging the base into the old head, so the code does not
+change, and the force-push is lease-checked against the old head.
+
+The `pre-push` hook catches a missed restack. It asks GitHub whether the oldest
+pushed commit not on the default branch belongs to a merged PR, and blocks the
+push if so. Enable it per repo (this replaces the repo's `.git/hooks`):
+
+```bash
+git -C /path/to/project config core.hooksPath ~/projects/claude-setup/git-hooks
+```
 
 ## Adding new files
 
