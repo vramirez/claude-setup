@@ -21,6 +21,7 @@ Version-controlled configuration for Claude Code. This repo is the single source
 | `memories/workflow-templates.md` | `~/memories/workflow-templates.md` | Declarative prompt templates (bug fix, feature, refactor, pipeline) |
 | `scripts/pre-commit-quality-gate.sh` | `~/code/claude-scripts/pre-commit-quality-gate.sh` | Generic pre-commit hook for any project |
 | `scripts/restack-after-squash.sh` | `~/code/claude-scripts/restack-after-squash.sh` | Replays PRs stacked on a squash-merged PR onto the base branch |
+| `scripts/lean-claude.sh` | `~/code/claude-scripts/lean-claude.sh` | Claude Code with a short prompt and only bash |
 | `git-hooks/pre-push` | used in place via `core.hooksPath` | Blocks a push that still carries a merged PR's commits |
 | `skills/aws-infrastructure/` | `~/.claude/skills/aws-infrastructure` | AWS resources, CDK, SageMaker training, S3 |
 | `skills/aws-ml-deployment/` | `~/.claude/skills/aws-ml-deployment` | SageMaker endpoints and Bedrock |
@@ -66,6 +67,7 @@ ln -sf ~/projects/claude-setup/memories/architecture-decisions.md ~/memories/arc
 ln -sf ~/projects/claude-setup/memories/workflow-templates.md ~/memories/workflow-templates.md
 ln -sf ~/projects/claude-setup/scripts/pre-commit-quality-gate.sh ~/code/claude-scripts/pre-commit-quality-gate.sh
 ln -sf ~/projects/claude-setup/scripts/restack-after-squash.sh ~/code/claude-scripts/restack-after-squash.sh
+ln -sf ~/projects/claude-setup/scripts/lean-claude.sh ~/code/claude-scripts/lean-claude.sh
 ln -sfn ~/projects/claude-setup/skills/aws-infrastructure ~/.claude/skills/aws-infrastructure
 ln -sfn ~/projects/claude-setup/skills/aws-ml-deployment ~/.claude/skills/aws-ml-deployment
 ln -sfn ~/projects/claude-setup/skills/backlog-manager ~/.claude/skills/backlog-manager
@@ -141,6 +143,21 @@ push if so. Enable it per repo (this replaces the repo's `.git/hooks`):
 ```bash
 git -C /path/to/project config core.hooksPath ~/projects/claude-setup/git-hooks
 ```
+
+## Lean Claude Code
+
+`lean-claude.sh` starts Claude Code with a short system prompt and bash as its only tool. It works in any project and
+takes any `claude` argument:
+
+```bash
+~/code/claude-scripts/lean-claude.sh                                         # interactive
+~/code/claude-scripts/lean-claude.sh -p "fix the test" --allowedTools Bash   # headless
+```
+
+It uses the claude.ai login and clears API key variables first. `--allowedTools Bash` lets every command run without
+asking, and there is no sandbox: use it only in a worktree or container.
+
+Test it with `tests/lean-claude.test.sh` (uses a fake `claude`, no cost).
 
 ## Adding new files
 
