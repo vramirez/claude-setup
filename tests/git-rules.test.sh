@@ -36,8 +36,25 @@ check allow "cat > notes.sh <<'EOF'
 git commit -m '$long'
 EOF"
 check allow "git commit -m wip && git tag -a v1 -m '$long'"
+check allow "git commit --no-edit && git tag -a v1 -m '$long'"
+check allow "git commit -F msg.txt; git tag -a v1 -m '$long'"
+check allow "git commit -m short && gh pr create --body 'x
+$trailer'"
+check allow "git commit-tree abc -m '$long'"
+check allow "$(heredoc short "git commit -m '$long'")"
+check allow "git log | grep 'x; git commit -m \"$long\"'"
 
 check block "git commit -m '$long'"
+check block "git --no-pager commit -m '$long'"
+check block "git -C '/tmp/my dir' commit -m '$long'"
+check block "git -c user.name='A B' commit -m '$long'"
+check block "if true; then git commit -m '$long'; fi"
+check block "git commit -m \"Say \\\"hi\\\" $long\""
+check block "git commit -m \"It's $long\""
+check block "git commit \\
+  -m '$long'"
+check block "git commit -m 'a; b' -m 'body
+$trailer'"
 check block "git commit -m short && git commit -m '$long'"
 check block "git commit -m'$long'"
 check block "git commit -am '$long'"
@@ -54,8 +71,10 @@ check block "$(heredoc short "$trailer") && git push"
 check block "git commit -m short -m '$trailer'"
 check block "git commit -m short --trailer '$trailer'"
 check block "git commit -m short --trailer='$trailer'"
-check block "git commit -F - <<'EOF'
+for file_arg in "-F -" "-F-" "--file=-" "--file -"; do
+  check block "git commit $file_arg <<'EOF'
 $long
 EOF"
+done
 
 [ "$fails" -eq 0 ] && echo PASS || exit 1

@@ -128,6 +128,12 @@ filter goes in `if`:
 ]
 ```
 
+Also add this, so Claude Code does not add the `Co-Authored-By` line itself:
+
+```json
+"attribution": { "commit": "" }
+```
+
 Test it with `bash tests/git-rules.test.sh`.
 
 ## Using the pre-commit hook

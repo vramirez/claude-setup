@@ -8,21 +8,37 @@ import re
 import sys
 
 MAX_SUBJECT = 50
-# Heredocs that write files, not messages: their text is not a command.
-OTHER_HEREDOC = r"(?s)(?<!\$\(cat )(?<!-F - )<<-?\s*(['\"]?)(\w+)\1.*?\n\s*\2\b"
-COMMIT = r"(?m)(?:^|[;&|(])\s*(?:\w+=\S*\s+)*git\s+(?:-[cC]\s+\S+\s+)*commit\b"
-SUBJECT = r"""(?x)\s(?:-[a-z]*m|--message|-F\ -)[\s=]*
-    (?:(?:"\$\(cat\ )?<<-?\s*['"]?\w+['"]?\n\s*([^\n]*)|'\s*([^'\n]*)|"\s*([^"\n]*)|(\S+))"""
-CO_AUTHOR = r"(?im)(?:^|['\"=])\s*co-authored-by\s*[:=]"
+QUOTED = r"""(?sx)
+    (?:"\$\(\s*cat\s+)? <<-?\s*(?P<q>['"]?)(?P<tag>\w+)(?P=q)[^\n]*\n (?P<heredoc>.*?) \n?[ \t]*(?P=tag)\b (?:\s*\)")?
+    | '(?P<single>[^']*)' | "(?P<double>(?:\\.|[^"\\])*)" | \\."""
+COMMIT = r"""(?x)\s*(?:(?:if|then|else|do|!)\s+)* (?:\w+=\S*\s+)*
+    git\s+(?:-[cC]\s+\S+\s+|-\S+\s+)*commit(?P<args>\s.*)"""
+MESSAGE = r"\s(?:-[a-z]*m|--message|-F\s*-|--file[\s=]-)[\s=]*(\S+)"
+CO_AUTHOR = r"(?im)(?:^|=)\s*co-authored-by\s*[:=]"
 
-command = json.load(sys.stdin.buffer)["tool_input"]["command"]
+quotes = []
+
+
+def stash(match):
+    """Swap quoted text for a placeholder, so only real shell syntax is left."""
+    quotes.append(next((text for text in match.group("heredoc", "single", "double") if text is not None), ""))
+    return f"\0{len(quotes) - 1}\0"
+
+
+def restore(text):
+    return re.sub(r"\0(\d+)\0", lambda match: "\n" + quotes[int(match[1])].replace('\\"', '"'), text)
+
+
+command = json.load(sys.stdin.buffer)["tool_input"]["command"].replace("\\\n", " ")
 problems = []
-for commit in re.split(COMMIT, re.sub(OTHER_HEREDOC, "", command))[1:]:
-    match = re.search(SUBJECT, commit)
-    subject = next(filter(None, match.groups()), "").strip() if match else ""
+for part in re.split(r"[;&|()\n]", re.sub(QUOTED, stash, command)):
+    if not (commit := re.match(COMMIT, part)):
+        continue
+    message = re.search(MESSAGE, commit["args"])
+    subject = restore(message[1]).strip().split("\n")[0].strip() if message else ""
     if len(subject) > MAX_SUBJECT and not re.search(r"`|\$[\w({]", subject):
         problems.append(f"Subject line is {len(subject)} chars; it must be {MAX_SUBJECT} or fewer.")
-    if re.search(CO_AUTHOR, commit):
+    if re.search(CO_AUTHOR, restore(commit["args"])):
         problems.append("Do NOT include Co-Authored-By lines.")
 if problems:
     print(json.dumps({"hookSpecificOutput": {
