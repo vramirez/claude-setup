@@ -111,5 +111,5 @@ These rules counter known LLM coding-agent failure modes. Follow them on every t
 
 ## Git/GH Hooks
 
-There's  a hook triggering on any `git` or `gh` command and delegates to `~/.claude/hooks/git-rules.sh`.
-To add new rules (e.g. for `git push`, `gh pr create`), edit that script
+A hook runs `~/.claude/hooks/git-rules.sh` before `git` commands. It blocks a commit with a subject over 50 chars or a `Co-Authored-By` line; fix the message and retry.
+To add rules for other `git` commands, edit that script. For `gh`, also add a `Bash(gh *)` entry in `settings.json`.

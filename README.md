@@ -9,7 +9,7 @@ Version-controlled configuration for Claude Code. This repo is the single source
 | `CLAUDE.md` | `~/.claude/CLAUDE.md` | Global Claude Code instructions (rules, preferences, workflow) |
 | `settings.local.json` | `~/.claude/settings.local.json` | Extra permission rules |
 | `notification_sound.txt` | `~/.claude/notification_sound.txt` | Notification sound file path |
-| `hooks/git-rules.sh` | `~/.claude/hooks/git-rules.sh` | PreToolUse hook: prints commit rules before `git`/`gh` commands |
+| `hooks/git-rules.sh` | `~/.claude/hooks/git-rules.sh` | PreToolUse hook: blocks commits that break the commit message rules (needs the `settings.json` entry below) |
 | `projects/CLAUDE.md` | `~/projects/CLAUDE.md` | Projects folder instructions |
 | `agents/code-reviewer.md` | `~/.claude/agents/code-reviewer.md` | Agent that reviews diffs for LLM anti-patterns |
 | `agents/backend-architect.md` | `~/.claude/agents/backend-architect.md` | Backend, API design and AWS architecture agent |
@@ -107,6 +107,36 @@ ln -sf ~/projects/claude-setup/CLAUDE.personal.md ~/.claude/CLAUDE.personal.md
 [ -e ~/projects/claude-setup/settings.json ] || { [ -f ~/.claude/settings.json ] && mv ~/.claude/settings.json ~/projects/claude-setup/settings.json || printf '{}\n' > ~/projects/claude-setup/settings.json; }
 ln -sf ~/projects/claude-setup/settings.json ~/.claude/settings.json
 ```
+
+## Git rules hook
+
+`hooks/git-rules.sh` stops Claude from committing with a subject over 50
+characters or a `Co-Authored-By` line. `settings.json` is not in this repo, so
+add the hook there by hand. The matcher only sees the tool name, so the command
+filter goes in `if`:
+
+```json
+"PreToolUse": [
+  {
+    "matcher": "Bash",
+    "hooks": [
+      {
+        "type": "command",
+        "if": "Bash(git *)",
+        "command": "bash ~/.claude/hooks/git-rules.sh"
+      }
+    ]
+  }
+]
+```
+
+Also add this, so Claude Code does not add the `Co-Authored-By` line itself:
+
+```json
+"attribution": { "commit": "" }
+```
+
+Test it with `bash tests/git-rules.test.sh`.
 
 ## Using the pre-commit hook
 
