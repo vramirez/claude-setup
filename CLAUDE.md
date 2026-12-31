@@ -99,6 +99,11 @@ These rules counter known LLM coding-agent failure modes. Follow them on every t
 - **Medium/Large task** (100+ lines, 4+ files, new feature): Full plan mode with reasoning and breakdown. Research deeply if external knowledge needed. Prefer MVP. Do not continue without approval.
 - When in doubt, ask: "This looks like a [micro/small/medium] change. Plan it out or proceed?"
 
+## Lean Sessions
+- `~/code/claude-scripts/lean-claude.sh` starts Claude Code with a short prompt and bash as the only tool
+- If Bash is your only tool, you are in a lean session: skip steps that need skills, MCP servers or plan mode, and write any plan as plain text
+- In a headless (`-p`) lean session nobody can answer: state your assumptions and continue instead of waiting for approval
+
 ## Git Workflow
 - Have frequent commits for each subtask solved. Leverage git heavily. Use gh command as much as possible
 - Always have runnable snippets to test out modules
